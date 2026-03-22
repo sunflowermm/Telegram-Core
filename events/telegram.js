@@ -4,21 +4,7 @@
  */
 import EventListenerBase from "../../../src/infrastructure/listener/base.js";
 import { errorHandler, ErrorCodes } from "../../../src/utils/error-handler.js";
-
-function messageToString(msg) {
-  if (msg == null) return "";
-  if (typeof msg === "string") return msg;
-  if (Array.isArray(msg)) {
-    return msg
-      .map((m) => {
-        if (typeof m === "string") return m;
-        if (m?.type === "text" && m.text != null) return String(m.text);
-        return "";
-      })
-      .join("");
-  }
-  return String(msg);
-}
+import { messageToString } from "../internal/updates.js";
 
 export default class TelegramEvent extends EventListenerBase {
   _listenersInitialized = false;
@@ -69,7 +55,7 @@ export default class TelegramEvent extends EventListenerBase {
    * callback / shipping / pre_checkout / inline 等与 sendMessage 不同的应答，走 Bot API 对应方法
    */
   setupReplyRequest(e) {
-    if (e.reply || !e.bot?.telegram) return;
+    if (!e.bot?.telegram) return;
     const api = e.bot.telegram;
     const ev = e.telegram_ntba_event;
 

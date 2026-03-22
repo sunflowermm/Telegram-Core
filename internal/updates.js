@@ -49,6 +49,22 @@ export function classifyPostType(ntbaEvent) {
   return "notice";
 }
 
+/** 插件/回复：字符串或 segment 数组 → 纯文本 */
+export function messageToString(msg) {
+  if (msg == null) return "";
+  if (typeof msg === "string") return msg;
+  if (Array.isArray(msg)) {
+    return msg
+      .map((m) => {
+        if (typeof m === "string") return m;
+        if (m?.type === "text" && m.text != null) return String(m.text);
+        return "";
+      })
+      .join("");
+  }
+  return String(msg);
+}
+
 export function extractDisplayText(msg) {
   if (!msg || typeof msg !== "object") return "";
   let text = msg.text ?? msg.caption ?? "";

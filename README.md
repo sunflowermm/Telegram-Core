@@ -51,6 +51,10 @@
 | `dmPolicy` / `groupPolicy` / `allowFrom` / `groupAllowFrom` | 私聊/群（含频道会话）策略与白名单。 |
 | `responsePrefix` | 主动回复统一前缀。 |
 
+### 启动日志说明
+
+若 **`enabled: false`**（默认模板即如此），会出现 **`[Telegram] 未启用，跳过`**，表示本通道未连接 Telegram，**不是错误**。需要使用时在 `data/server_bots/{port}/telegram.yaml` 中设 **`enabled: true`** 并配置 **`tokens`**。
+
 ---
 
 ## 事件（与 NTBA `processUpdate` 对齐）

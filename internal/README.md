@@ -2,6 +2,8 @@
 
 ## `updates.js`
 
+- **`messageToString`**：插件回复用，将字符串或 segment 数组压成纯文本（Tasker / `events/telegram.js` 共用，避免重复实现）。
+
 对照包内 **`node_modules/node-telegram-bot-api/src/telegram.js`** 的 **`processUpdate(update)`**：
 
 | 库 emit 的更新 | 本 Core 派发 |

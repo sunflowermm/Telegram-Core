@@ -17,6 +17,7 @@ import {
   OTHER_NTBA_UPDATE_EVENTS,
   classifyPostType,
   extractDisplayText,
+  messageToString,
 } from "../internal/updates.js";
 
 function normalizeAllowEntry(raw) {
@@ -29,21 +30,6 @@ function isAllowedByAllowlist(allowFrom, userId) {
   if (list.includes("*")) return true;
   const uid = normalizeAllowEntry(userId);
   return uid ? list.includes(uid) : false;
-}
-
-function messageToString(msg) {
-  if (msg == null) return "";
-  if (typeof msg === "string") return msg;
-  if (Array.isArray(msg)) {
-    return msg
-      .map((m) => {
-        if (typeof m === "string") return m;
-        if (m?.type === "text" && m.text != null) return String(m.text);
-        return "";
-      })
-      .join("");
-  }
-  return String(msg);
 }
 
 function buildPollingOptions(cfg) {
@@ -105,8 +91,6 @@ class TelegramTasker {
    * 绑定库会发出的全部更新事件（与 src/telegram.js processUpdate 一致，message 类不重复监听子类型如 text/photo）
    */
   _bindNtbaUpdateEvents(api, selfId) {
-    api.on("polling_error", (err) => Bot.makeLog("error", `[Telegram] polling_error: ${err?.message}`, "Telegram", err));
-
     for (const name of MESSAGE_LIKE_NTBA_EVENTS) {
       api.on(name, (msg) => {
         void this._dispatchMessageLike(selfId, msg, name);
@@ -139,6 +123,7 @@ class TelegramTasker {
 
   async _connectToken(token, pollingOpts, cfg) {
     const api = new TelegramBot(token, pollingOpts);
+    api.on("polling_error", (err) => Bot.makeLog("error", `[Telegram] polling_error: ${err?.message}`, "Telegram", err));
 
     let me;
     try {
@@ -291,9 +276,3 @@ class TelegramTasker {
 
 const _telegramTasker = new TelegramTasker();
 if (!Bot.tasker?.some((t) => t?.path === _telegramTasker.path)) Bot.tasker.push(_telegramTasker);
-
-export function getTelegramTasker() {
-  return _telegramTasker;
-}
-
-export { _telegramTasker as telegramTaskerSingleton };
