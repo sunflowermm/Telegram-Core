@@ -1,0 +1,18 @@
+# 依赖（pnpm workspace 通常装在仓库根；此处防止本目录误执行 npm 产生副本）
+node_modules/
+
+# 勿将含 Token 的本地配置提交到本 Core 目录（正式路径见 README：data/server_bots/{port}/telegram.yaml）
+*.local.yaml
+*.secret.yaml
+.env
+.env.*
+
+# 日志与临时文件
+*.log
+*.tmp
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
