@@ -2,10 +2,10 @@
 
 # ✈️ Telegram-Core
 
-**XRK-AGT 的 Telegram Bot 通道：基于 [node-telegram-bot-api](https://github.com/yagop/node-telegram-bot-api) 长轮询，事件与库内 `processUpdate` 对齐，经 `e.reply` / 专用应答进入插件。**
+**XRK-AGT 的 Telegram AgentRuntime 通道：基于 [node-telegram-bot-api](https://github.com/yagop/node-telegram-bot-api) 长轮询，事件与库内 `processUpdate` 对齐，经 `e.reply` / 专用应答进入插件。**
 
 [![XRK-AGT](https://img.shields.io/badge/XRK--AGT-runtime-blue.svg)](https://github.com/sunflowermm/XRK-AGT)
-[![Bot API](https://img.shields.io/badge/Bot%20API-core.telegram.org-26a5e4.svg)](https://core.telegram.org/bots/api)
+[![AgentRuntime API](https://img.shields.io/badge/AgentRuntime%20API-core.telegram.org-26a5e4.svg)](https://core.telegram.org/bots/api)
 [![NTBA](https://img.shields.io/badge/NTBA-node--telegram--bot--api-333.svg)](https://github.com/yagop/node-telegram-bot-api)
 [![Core](https://img.shields.io/badge/Core-Telegram--Core-555.svg)](./)
 
@@ -22,7 +22,7 @@
 | 3. 获取 Token | 创建成功后，BotFather 会返回 **HTTP API Token**（形如 `123456789:AA...`）。也可在 `/mybots` → 选中机器人 → **API Token** 中查看或重置。 |
 | 4. 多机器人 | 每个机器人重复上述流程，将多个 Token 填入本端 `tokens` 列表。 |
 
-权威说明以 [Telegram Bot API 官方文档](https://core.telegram.org/bots/api) 为准。
+权威说明以 [Telegram AgentRuntime API 官方文档](https://core.telegram.org/bots/api) 为准。
 
 ---
 
@@ -30,9 +30,9 @@
 
 | 项 | 值 |
 |----|-----|
-| ConfigManager 键 | `telegram` |
+| CommonConfigRegistry 键 | `telegram` |
 | 相对项目根 | `data/server_bots/{port}/telegram.yaml` |
-| `{port}` | 与 XRK HTTP 服务端口一致（`global.cfg.port` 或 `node app server <port>`） |
+| `{port}` | 与 XRK HTTP 服务端口一致（`global.runtimeConfig.port` 或 `node app server <port>`） |
 | 首次缺失 | 从 `commonconfig/telegram.default.yaml` 自动复制（见 `commonconfig/telegram.js`） |
 
 ### 必填（启用通道后）
@@ -59,7 +59,7 @@
 
 ## 事件（与 NTBA `processUpdate` 对齐）
 
-| Bot 事件 | 含义 |
+| AgentRuntime 事件 | 含义 |
 |----------|------|
 | `telegram.message` | **Message 型**更新：`message`、`edited_message`、`channel_post`、`edited_channel_post`、`business_message`、`edited_business_message`。用字段 **`telegram_ntba_event`** 区分来源。 |
 | `telegram.notice` | 成员、投票、反应、business_connection、boost 等；载荷在 **`telegram_payload`**。 |

@@ -8,8 +8,8 @@
 process.env.NTBA_FIX_350 = "1";
 
 import TelegramBot from "node-telegram-bot-api";
-import BotUtil from "../../../src/utils/botutil.js";
-import { TaskerBase } from "../../../src/infrastructure/bot/tasker.js";
+import RuntimeUtil from "../../../src/utils/runtime-util.js";
+import { TaskerBase } from "../../../src/infrastructure/tasker/tasker-base.js";
 import { EventNormalizer } from "../../../src/utils/event-normalizer.js";
 import { stripTgPrefix, toSelfId } from "../shared.js";
 import {
@@ -32,11 +32,11 @@ function isAllowedByAllowlist(allowFrom, userId) {
   return uid ? list.includes(uid) : false;
 }
 
-function buildPollingOptions(cfg) {
+function buildPollingOptions(runtimeConfig) {
   const opts = { polling: true };
-  const p = (cfg?.proxy ?? "").trim();
+  const p = (runtimeConfig?.proxy ?? "").trim();
   if (p) opts.request = { proxy: p };
-  const base = (cfg?.reverseProxy ?? "").trim().replace(/\/+$/, "");
+  const base = (runtimeConfig?.reverseProxy ?? "").trim().replace(/\/+$/, "");
   if (base) opts.baseApiUrl = base;
   return opts;
 }
@@ -55,34 +55,34 @@ class TelegramTasker {
   path = "telegram";
 
   async _getCfg() {
-    const config = global.ConfigManager?.get?.("telegram");
+    const config = global.CommonConfigRegistry?.get?.("telegram");
     if (!config?.read) return null;
     try {
       return await config.read(true);
     } catch (e) {
-      Bot.makeLog("warn", `[Telegram] 读取配置失败: ${e?.message}`, "Telegram");
+      AgentRuntime.makeLog("warn", `[Telegram] 读取配置失败: ${e?.message}`, "Telegram");
       return null;
     }
   }
 
   async load() {
-    const cfg = await this._getCfg();
-    if (!cfg?.enabled) {
-      Bot.makeLog("info", "[Telegram] 未启用，跳过", "Telegram");
+    const runtimeConfig = await this._getCfg();
+    if (!runtimeConfig?.enabled) {
+      AgentRuntime.makeLog("info", "[Telegram] 未启用，跳过", "Telegram");
       return;
     }
-    const tokens = Array.isArray(cfg.tokens) ? cfg.tokens.map((t) => String(t).trim()).filter(Boolean) : [];
+    const tokens = Array.isArray(runtimeConfig.tokens) ? runtimeConfig.tokens.map((t) => String(t).trim()).filter(Boolean) : [];
     if (!tokens.length) {
-      Bot.makeLog("warn", "[Telegram] tokens 为空", "Telegram");
+      AgentRuntime.makeLog("warn", "[Telegram] tokens 为空", "Telegram");
       return;
     }
-    const opts = buildPollingOptions(cfg);
+    const opts = buildPollingOptions(runtimeConfig);
     for (let i = 0; i < tokens.length; i++) {
-      if (i > 0) await BotUtil.sleep(5000);
+      if (i > 0) await RuntimeUtil.sleep(5000);
       try {
-        await this._connectToken(tokens[i], opts, cfg);
+        await this._connectToken(tokens[i], opts, runtimeConfig);
       } catch (err) {
-        Bot.makeLog("error", `[Telegram] 连接失败: ${err?.message}`, "Telegram", err);
+        AgentRuntime.makeLog("error", `[Telegram] 连接失败: ${err?.message}`, "Telegram", err);
       }
     }
   }
@@ -116,20 +116,20 @@ class TelegramTasker {
       tasker: "telegram",
       isTelegram: true,
     };
-    data.bot = Bot[selfId] || null;
+    data.bot = AgentRuntime[selfId] || null;
     data.event_id = `tg_${selfId}_${ntbaEvent}_${data.time}_${Math.random().toString(36).slice(2, 10)}`;
-    Bot.em(channel, data);
+    AgentRuntime.em(channel, data);
   }
 
-  async _connectToken(token, pollingOpts, cfg) {
+  async _connectToken(token, pollingOpts, runtimeConfig) {
     const api = new TelegramBot(token, pollingOpts);
-    api.on("polling_error", (err) => Bot.makeLog("error", `[Telegram] polling_error: ${err?.message}`, "Telegram", err));
+    api.on("polling_error", (err) => AgentRuntime.makeLog("error", `[Telegram] polling_error: ${err?.message}`, "Telegram", err));
 
     let me;
     try {
       me = await api.getMe();
     } catch (err) {
-      Bot.makeLog("error", `[Telegram] getMe 失败: ${err?.message}`, "Telegram", err);
+      AgentRuntime.makeLog("error", `[Telegram] getMe 失败: ${err?.message}`, "Telegram", err);
       try {
         await api.stopPolling();
       } catch {
@@ -138,7 +138,7 @@ class TelegramTasker {
       return;
     }
     if (!me?.id) {
-      Bot.makeLog("error", "[Telegram] getMe 无 id", "Telegram");
+      AgentRuntime.makeLog("error", "[Telegram] getMe 无 id", "Telegram");
       return;
     }
 
@@ -156,22 +156,22 @@ class TelegramTasker {
         },
         tasker: this,
       },
-      Bot
+      AgentRuntime
     );
 
-    const inst = Bot[selfId];
+    const inst = AgentRuntime[selfId];
     inst.telegram = api;
     inst._ready = true;
 
     this._bindNtbaUpdateEvents(api, selfId);
 
-    Bot.makeLog("mark", `[Telegram] 已连接 ${selfId} (${me.username || me.first_name})，已订阅全部 NTBA 更新事件`, selfId);
-    Bot.em(`connect.${selfId}`, { self_id: selfId });
+    AgentRuntime.makeLog("mark", `[Telegram] 已连接 ${selfId} (${me.username || me.first_name})，已订阅全部 NTBA 更新事件`, selfId);
+    AgentRuntime.em(`connect.${selfId}`, { self_id: selfId });
   }
 
   async _dispatchMessageLike(selfId, msg, ntbaEvent) {
-    const cfg = await this._getCfg();
-    const merged = cfg ?? {};
+    const runtimeConfig = await this._getCfg();
+    const merged = runtimeConfig ?? {};
     const chat = msg.chat;
     if (!chat) return;
 
@@ -212,9 +212,9 @@ class TelegramTasker {
       telegram_ntba_event: ntbaEvent,
       telegram_message: msg,
     };
-    data.bot = Bot[selfId] || null;
+    data.bot = AgentRuntime[selfId] || null;
     if (!data.bot) {
-      Bot.makeLog("warn", `[Telegram] Bot 不存在: ${selfId}`, selfId);
+      AgentRuntime.makeLog("warn", `[Telegram] AgentRuntime 不存在: ${selfId}`, selfId);
       return;
     }
     data.event_id = `tg_${selfId}_${ntbaEvent}_${msg.message_id}_${data.time}`;
@@ -237,8 +237,8 @@ class TelegramTasker {
       defaultSubType: isPrivate ? "friend" : "normal",
       defaultUserId: userPrefixed,
     });
-    Bot.makeLog("info", `[Telegram] ${ntbaEvent} ${selfId} <= ${groupId || userPrefixed}`, selfId);
-    Bot.em("telegram.message", data);
+    AgentRuntime.makeLog("info", `[Telegram] ${ntbaEvent} ${selfId} <= ${groupId || userPrefixed}`, selfId);
+    AgentRuntime.em("telegram.message", data);
   }
 
   async sendFriendMsg(data, msg) {
@@ -256,13 +256,13 @@ class TelegramTasker {
   }
 
   async _sendText(selfId, chatId, msg, data) {
-    const inst = Bot[selfId];
+    const inst = AgentRuntime[selfId];
     const api = inst?.telegram;
     if (!api) throw new Error(`Telegram 实例不可用: ${selfId}`);
 
-    const cfg = await this._getCfg();
+    const runtimeConfig = await this._getCfg();
     let text = messageToString(msg);
-    const prefix = cfg?.responsePrefix;
+    const prefix = runtimeConfig?.responsePrefix;
     if (prefix && typeof prefix === "string") text = prefix.trim() + text;
     text = text.slice(0, 4096);
 
@@ -275,4 +275,4 @@ class TelegramTasker {
 }
 
 const _telegramTasker = new TelegramTasker();
-if (!Bot.tasker?.some((t) => t?.path === _telegramTasker.path)) Bot.tasker.push(_telegramTasker);
+if (!AgentRuntime.tasker?.some((t) => t?.path === _telegramTasker.path)) AgentRuntime.tasker.push(_telegramTasker);

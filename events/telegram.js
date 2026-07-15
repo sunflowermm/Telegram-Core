@@ -15,7 +15,7 @@ export default class TelegramEvent extends EventListenerBase {
 
   async init() {
     if (this._listenersInitialized) return;
-    const bot = this.bot || Bot;
+    const bot = this.bot || AgentRuntime;
     bot.on("telegram.message", (e) => this.handleMessage(e));
     bot.on("telegram.notice", (e) => this.handleNotice(e));
     bot.on("telegram.request", (e) => this.handleRequest(e));
@@ -23,9 +23,9 @@ export default class TelegramEvent extends EventListenerBase {
   }
 
   normalizeBase(e) {
-    e.bot = e.bot || (e.self_id ? Bot[e.self_id] : null);
+    e.bot = e.bot || (e.self_id ? AgentRuntime[e.self_id] : null);
     if (!e.bot) {
-      Bot.makeLog("warn", `[Telegram] Bot 不存在: ${e.self_id}`, e.self_id);
+      AgentRuntime.makeLog("warn", `[Telegram] AgentRuntime 不存在: ${e.self_id}`, e.self_id);
       return false;
     }
     this.ensureEventId(e);
@@ -42,7 +42,7 @@ export default class TelegramEvent extends EventListenerBase {
       try {
         if (e.message_type === "group" && (e.group_id || e.chat_id)) return await tasker.sendGroupMsg(e, msg);
         if (e.message_type === "private" && e.user_id) return await tasker.sendFriendMsg(e, msg);
-        Bot.makeLog("warn", "[Telegram] 无法发送", e.self_id);
+        AgentRuntime.makeLog("warn", "[Telegram] 无法发送", e.self_id);
         return false;
       } catch (err) {
         errorHandler.handle(err, { context: "TelegramEvent.reply", selfId: e.self_id, code: ErrorCodes.SYSTEM_ERROR }, true);
@@ -52,7 +52,7 @@ export default class TelegramEvent extends EventListenerBase {
   }
 
   /**
-   * callback / shipping / pre_checkout / inline 等与 sendMessage 不同的应答，走 Bot API 对应方法
+   * callback / shipping / pre_checkout / inline 等与 sendMessage 不同的应答，走 AgentRuntime API 对应方法
    */
   setupReplyRequest(e) {
     if (!e.bot?.telegram) return;
@@ -104,7 +104,7 @@ export default class TelegramEvent extends EventListenerBase {
       await this.plugins.deal(e);
     } catch (err) {
       errorHandler.handle(err, { context: "TelegramEvent.handleMessage", selfId: e?.self_id, code: ErrorCodes.SYSTEM_ERROR }, true);
-      Bot.makeLog("error", `[Telegram] 处理失败: ${err?.message}`, e?.self_id, err);
+      AgentRuntime.makeLog("error", `[Telegram] 处理失败: ${err?.message}`, e?.self_id, err);
     }
   }
 
@@ -114,7 +114,7 @@ export default class TelegramEvent extends EventListenerBase {
       await this.plugins.deal(e);
     } catch (err) {
       errorHandler.handle(err, { context: "TelegramEvent.handleNotice", selfId: e?.self_id, code: ErrorCodes.SYSTEM_ERROR }, true);
-      Bot.makeLog("error", `[Telegram] notice 处理失败: ${err?.message}`, e?.self_id, err);
+      AgentRuntime.makeLog("error", `[Telegram] notice 处理失败: ${err?.message}`, e?.self_id, err);
     }
   }
 
@@ -125,7 +125,7 @@ export default class TelegramEvent extends EventListenerBase {
       await this.plugins.deal(e);
     } catch (err) {
       errorHandler.handle(err, { context: "TelegramEvent.handleRequest", selfId: e?.self_id, code: ErrorCodes.SYSTEM_ERROR }, true);
-      Bot.makeLog("error", `[Telegram] request 处理失败: ${err?.message}`, e?.self_id, err);
+      AgentRuntime.makeLog("error", `[Telegram] request 处理失败: ${err?.message}`, e?.self_id, err);
     }
   }
 }

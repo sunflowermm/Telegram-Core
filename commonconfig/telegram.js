@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import fs from "fs/promises";
 import fsSync from "fs";
 import ConfigBase from "../../../src/infrastructure/commonconfig/commonconfig.js";
-import BotUtil from "../../../src/utils/botutil.js";
+import RuntimeUtil from "../../../src/utils/runtime-util.js";
 import { resolveServerPort } from "../shared.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,17 +17,17 @@ export default class TelegramConfig extends ConfigBase {
     super({
       name: "telegram",
       displayName: "Telegram 通道配置",
-      description: "Telegram Bot（node-telegram-bot-api 轮询）",
-      filePath: (cfg) => {
-        const port = resolveServerPort(cfg ?? global.cfg);
-        if (!port) throw new Error("TelegramConfig: 需要端口 (global.cfg.port 或 node app server <port>)");
+      description: "Telegram AgentRuntime（node-telegram-bot-api 轮询）",
+      filePath: (runtimeConfig) => {
+        const port = resolveServerPort(runtimeConfig ?? global.runtimeConfig);
+        if (!port) throw new Error("TelegramConfig: 需要端口 (global.runtimeConfig.port 或 node app server <port>)");
         return path.join("data", "server_bots", String(port), "telegram.yaml");
       },
       fileType: "yaml",
       schema: {
         fields: {
           enabled: { type: "boolean", label: "启用", default: false, component: "Switch", group: "基础" },
-          tokens: { type: "array", label: "Bot Token 列表", itemType: "string", default: [], component: "Tags", group: "凭证" },
+          tokens: { type: "array", label: "AgentRuntime Token 列表", itemType: "string", default: [], component: "Tags", group: "凭证" },
           proxy: { type: "string", label: "HTTP 代理", description: "可选，如 http://127.0.0.1:7890", component: "Input", group: "网络" },
           reverseProxy: { type: "string", label: "API 反代根 URL", description: "可选，自建 Telegram API 时填写", component: "Input", group: "网络" },
           dmPolicy: { type: "string", label: "私聊策略", enum: ["open", "allowlist", "disabled"], default: "open", component: "Select", group: "策略" },
@@ -51,9 +51,9 @@ export default class TelegramConfig extends ConfigBase {
       try {
         await fs.mkdir(path.dirname(targetPath), { recursive: true });
         await fs.copyFile(DEFAULT_TEMPLATE, targetPath);
-        BotUtil.makeLog("info", `[Telegram] 已从默认模板创建: ${targetPath}`, "TelegramConfig");
+        RuntimeUtil.makeLog("info", `[Telegram] 已从默认模板创建: ${targetPath}`, "TelegramConfig");
       } catch (e) {
-        BotUtil.makeLog("warn", `[Telegram] 创建默认配置失败: ${e?.message}`, "TelegramConfig");
+        RuntimeUtil.makeLog("warn", `[Telegram] 创建默认配置失败: ${e?.message}`, "TelegramConfig");
       }
     }
     return await super.read(useCache);

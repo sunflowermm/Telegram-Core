@@ -4,14 +4,14 @@
 
 export const TG_PREFIX = "tg_";
 
-/** Bot API 的 chat.id / user.id 转为 XRK self_id */
+/** AgentRuntime API 的 chat.id / user.id 转为 XRK self_id */
 export function toSelfId(telegramNumericId) {
   const n = telegramNumericId == null ? "" : String(telegramNumericId).trim();
   return n ? `${TG_PREFIX}${n}` : "";
 }
 
-export function resolveServerPort(cfg) {
-  const fromCfg = cfg?.port ?? cfg?._port;
+export function resolveServerPort(runtimeConfig) {
+  const fromCfg = runtimeConfig?.port ?? runtimeConfig?._port;
   if (fromCfg != null && !Number.isNaN(Number(fromCfg))) return Number(fromCfg);
   const idx = process.argv.indexOf("server");
   if (idx >= 0 && process.argv[idx + 1]) {
