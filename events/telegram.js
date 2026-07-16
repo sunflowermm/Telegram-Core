@@ -2,11 +2,11 @@
  * Telegram 事件监听：`telegram.message` / `telegram.notice` / `telegram.request` → `plugins.deal`
  * 与 node-telegram-bot-api `processUpdate` 分类一致（见包内 src/telegram.js）
  */
-import EventListenerBase from "../../../src/infrastructure/listener/base.js";
+import ListenerBase from "../../../src/infrastructure/listener/base.js";
 import { errorHandler, ErrorCodes } from "../../../src/utils/error-handler.js";
 import { messageToString } from "../internal/updates.js";
 
-export default class TelegramEvent extends EventListenerBase {
+export default class TelegramEvent extends ListenerBase {
   _listenersInitialized = false;
 
   constructor() {
