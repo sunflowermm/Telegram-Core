@@ -30,7 +30,7 @@ export default class TelegramEvent extends ListenerBase {
     }
     this.ensureEventId(e);
     if (!this.markProcessed(e)) return false;
-    this.markAdapter(e, { isTelegram: true });
+    this.markTasker(e, { isTelegram: true });
     return true;
   }
 
